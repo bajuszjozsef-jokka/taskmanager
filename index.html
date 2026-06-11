@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RG Task Manager</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #141414;
+    color: #f0f0f0;
+    min-height: 100vh;
+    padding: 24px 16px;
+  }
+
+  .container {
+    max-width: 960px;
+    margin: 0 auto;
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #2a2a2a;
+  }
+
+  .header h1 {
+    font-size: 20px;
+    font-weight: 500;
+    color: #f0f0f0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .header h1 i { color: #E8650A; font-size: 22px; }
+
+  .tabs {
+    display: flex;
+    gap: 8px;
+  }
+
+  .tab {
+    padding: 7px 18px;
+    border-radius: 7px;
+    border: 1px solid #333;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    background: #1e1e1e;
+    color: #888;
+    transition: all 0.15s;
+  }
+
+  .tab:hover { color: #ccc; border-color: #444; }
+  .tab.active { background: #E8650A; color: #fff; border-color: #E8650A; }
+
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* AREAS GRID */
+  .areas {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  @media (max-width: 640px) {
+    .areas { grid-template-columns: 1fr; }
+  }
+
+  .area-card {
+    background: #1e1e1e;
+    border-radius: 12px;
+    padding: 16px;
+    border: 1px solid #2a2a2a;
+  }
+
+  .area-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+
+  .area-title {
+    font-size: 13px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .area-time {
+    font-size: 28px;
+    font-weight: 500;
+    margin-bottom: 2px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .area-sub {
+    font-size: 11px;
+    color: #555;
+    margin-bottom: 14px;
+  }
+
+  /* ADD TASK ROW */
+  .add-task-row {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+
+  .add-task-row input {
+    flex: 1;
+    background: #141414;
+    border: 1px solid #333;
+    border-radius: 7px;
+    padding: 7px 11px;
+    color: #f0f0f0;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .add-task-row input:focus { border-color: #E8650A; }
+  .add-task-row input::placeholder { color: #444; }
+
+  .btn-add {
+    background: #E8650A;
+    color: #fff;
+    border: none;
+    border-radius: 7px;
+    padding: 7px 14px;
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1;
+    transition: background 0.15s;
+  }
+
+  .btn-add:hover { background: #d05a08; }
+
+  /* TASKS */
+  .tasks { display: flex; flex-direction: column; gap: 6px; }
+
+  .task {
+    background: #141414;
+    border-radius: 8px;
+    padding: 8px 10px;
+    border: 1px solid #272727;
+  }
+
+  .task.done { opacity: 0.45; }
+
+  .task-top {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .task-name {
+    flex: 1;
+    font-size: 13px;
+    color: #ddd;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .task-name.done-text {
+    text-decoration: line-through;
+    color: #555;
+  }
+
+  .task-timer {
+    font-size: 12px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    min-width: 58px;
+    text-align: right;
+    color: #888;
+  }
+
+  .task-timer.running { color: #4ade80; }
+
+  .btn-start {
+    background: #16a34a;
+    color: #fff;
+    border: none;
+    border-radius: 5px;
+    padding: 4px 9px;
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 500;
+    white-space: nowrap;
+    transition: background 0.15s;
+  }
+
+  .btn-start:hover { background: #15803d; }
+
+  .btn-stop {
+    background: #dc2626;
+    color: #fff;
+    border: none;
+    border-radius: 5px;
+    padding: 4px 9px;
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 500;
+    white-space: nowrap;
+    transition: background 0.15s;
+  }
+
+  .btn-stop:hover { background: #b91c1c; }
+
+  .btn-manual {
+    background: #1d4ed8;
+    color: #fff;
+    border: none;
+    border-radius: 5px;
+    padding: 4px 8px;
+    cursor: pointer;
+    font-size: 11px;
+    transition: background 0.15s;
+    white-space: nowrap;
+  }
+
+  .btn-manual:hover { background: #1e40af; }
+
+  .btn-done {
+    background: #2a2a2a;
+    color: #aaa;
+    border: 1px solid #383838;
+    border-radius: 5px;
+    padding: 4px 8px;
+    cursor: pointer;
+    font-size: 11px;
+    transition: all 0.15s;
+  }
+
+  .btn-done:hover { background: #333; color: #fff; }
+
+  .btn-delete {
+    background: transparent;
+    color: #444;
+    border: none;
+    border-radius: 5px;
+    padding: 4px 6px;
+    cursor: pointer;
+    font-size: 14px;
+    line-height: 1;
+    transition: color 0.15s;
+  }
+
+  .btn-delete:hover { color: #ef4444; }
+
+  /* MANUAL ROW */
+  .manual-row {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .manual-row input {
+    width: 56px;
+    background: #1e1e1e;
+    border: 1px solid #383838;
+    border-radius: 5px;
+    padding: 4px 8px;
+    color: #f0f0f0;
+    font-size: 12px;
+    text-align: center;
+    outline: none;
+  }
+
+  .manual-row input:focus { border-color: #3b82f6; }
+  .manual-row span { font-size: 12px; color: #666; }
+
+  .btn-save-manual {
+    background: #1d4ed8;
+    color: #fff;
+    border: none;
+    border-radius: 5px;
+    padding: 4px 12px;
+    cursor: pointer;
+    font-size: 12px;
+  }
+
+  .btn-cancel-manual {
+    background: #2a2a2a;
+    color: #aaa;
+    border: none;
+    border-radius: 5px;
+    padding: 4px 10px;
+    cursor: pointer;
+    font-size: 12px;
+  }
+
+  /* ARCHIVE */
+  .archive-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #555;
+    cursor: pointer;
+    padding: 8px 0 4px;
+    border-top: 1px solid #222;
+    margin-top: 6px;
+    user-select: none;
+    transition: color 0.15s;
+  }
+
+  .archive-toggle:hover { color: #888; }
+
+  /* STATS */
+  .stats-view { display: flex; flex-direction: column; gap: 20px; }
+
+  .period-tabs { display: flex; gap: 8px; }
+
+  .period-tab {
+    padding: 6px 16px;
+    border-radius: 7px;
+    border: 1px solid #333;
+    cursor: pointer;
+    font-size: 13px;
+    background: #1e1e1e;
+    color: #888;
+    transition: all 0.15s;
+  }
+
+  .period-tab:hover { color: #ccc; }
+  .period-tab.active { background: #E8650A; border-color: #E8650A; color: #fff; }
+
+  .stat-bars { display: flex; flex-direction: column; gap: 12px; }
+
+  .stat-row { display: flex; align-items: center; gap: 12px; }
+
+  .stat-label {
+    width: 180px;
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+
+  .stat-bar-wrap {
+    flex: 1;
+    background: #1e1e1e;
+    border-radius: 5px;
+    height: 20px;
+    overflow: hidden;
+    border: 1px solid #2a2a2a;
+  }
+
+  .stat-bar {
+    height: 20px;
+    border-radius: 5px;
+    transition: width 0.5s ease;
+  }
+
+  .stat-val {
+    width: 60px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #ccc;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+  }
+
+  .stat-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 14px;
+    border-top: 1px solid #2a2a2a;
+  }
+
+  .stat-total span:first-child { font-size: 13px; color: #555; }
+  .stat-total span:last-child { font-size: 22px; font-weight: 500; color: #f0f0f0; }
+
+  /* AREA COLORS */
+  .c0 { color: #f97316; }
+  .c1 { color: #a78bfa; }
+  .c2 { color: #34d399; }
+  .c3 { color: #60a5fa; }
+  .bar-bg-0 { background: #f97316; }
+  .bar-bg-1 { background: #a78bfa; }
+  .bar-bg-2 { background: #34d399; }
+  .bar-bg-3 { background: #60a5fa; }
+
+  .empty {
+    font-size: 13px;
+    color: #444;
+    text-align: center;
+    padding: 12px 0;
+  }
+
+  /* RUNNING INDICATOR */
+  .running-indicator {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: #4ade80;
+    margin-bottom: 16px;
+    padding: 8px 12px;
+    background: #0d1f14;
+    border: 1px solid #1a3a24;
+    border-radius: 8px;
+  }
+
+  .pulse {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #4ade80;
+    animation: pulse 1.4s ease-in-out infinite;
+    flex-shrink: 0;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.8); }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1><i class="ti ti-clock" aria-hidden="true"></i> RG Task Manager</h1>
+    <div class="tabs">
+      <button class="tab active" id="tab-tasks" onclick="switchTab('tasks')">Feladatok</button>
+      <button class="tab" id="tab-stats" onclick="switchTab('stats')">Statisztika</button>
+    </div>
+  </div>
+
+  <div id="view-tasks" class="view active"></div>
+  <div id="view-stats" class="view"></div>
+</div>
+
+<script>
+const AREAS = [
+  { id: 'ert', name: 'Értékesítés', color: 0 },
+  { id: 'mkt', name: 'Marketing megvalósítás', color: 1 },
+  { id: 'pal', name: 'Pályázatok', color: 2 },
+  { id: 'fej', name: 'Marketing fejlődés', color: 3 }
+];
+
+const STORAGE_KEY = 'rg-tasks-v2';
+
+let state = { tasks: {}, running: null, runningStart: null };
+let statPeriod = 'week';
+let archiveOpen = {};
+let manualOpen = {};
+let tickInterval = null;
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) state = JSON.parse(raw);
+    if (!state.tasks) state.tasks = {};
+  } catch (e) {}
+  AREAS.forEach(a => { if (!state.tasks[a.id]) state.tasks[a.id] = []; });
+}
+
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+
+function now() { return Date.now(); }
+
+function fmtMs(ms) {
+  const s = Math.floor(ms / 1000);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  if (h > 0) return h + 'ó ' + String(m).padStart(2, '0') + 'p';
+  return m + 'p ' + String(sec).padStart(2, '0') + 's';
+}
+
+function fmtHM(ms) {
+  const s = Math.floor(ms / 1000);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  if (h > 0) return h + 'ó ' + m + 'p';
+  return m + 'p';
+}
+
+function totalForArea(areaId, since) {
+  const tasks = state.tasks[areaId] || [];
+  let sum = 0;
+  tasks.forEach(t => {
+    (t.sessions || []).forEach(s => {
+      if (!since || s.start >= since) sum += s.dur;
+    });
+  });
+  return sum;
+}
+
+function taskTotal(t) {
+  return (t.sessions || []).reduce((a, s) => a + s.dur, 0);
+}
+
+function getRunningExtra() {
+  if (!state.running || !state.runningStart) return 0;
+  return now() - state.runningStart;
+}
+
+function getRunningAreaId() {
+  return state.running ? state.running.areaId : null;
+}
+
+function getRunningTaskName() {
+  if (!state.running) return '';
+  const tasks = state.tasks[state.running.areaId] || [];
+  const t = tasks.find(x => x.id === state.running.taskId);
+  return t ? t.name : '';
+}
+
+function addTask(areaId) {
+  const inp = document.getElementById('inp-' + areaId);
+  if (!inp || !inp.value.trim()) return;
+  const t = { id: 't' + now(), name: inp.value.trim(), sessions: [], done: false, created: now() };
+  state.tasks[areaId].push(t);
+  inp.value = '';
+  saveState();
+  renderTasks();
+}
+
+function startTimer(areaId, taskId) {
+  if (state.running) stopTimer(state.running.areaId, state.running.taskId);
+  state.running = { areaId, taskId };
+  state.runningStart = now();
+  saveState();
+  renderTasks();
+}
+
+function stopTimer(areaId, taskId) {
+  if (!state.running) return;
+  const dur = now() - state.runningStart;
+  const t = (state.tasks[areaId] || []).find(x => x.id === taskId);
+  if (t) {
+    if (!t.sessions) t.sessions = [];
+    t.sessions.push({ start: state.runningStart, dur });
+  }
+  state.running = null;
+  state.runningStart = null;
+  saveState();
+  renderTasks();
+}
+
+function markDone(areaId, taskId) {
+  if (state.running && state.running.taskId === taskId) stopTimer(areaId, taskId);
+  const t = (state.tasks[areaId] || []).find(x => x.id === taskId);
+  if (t) t.done = !t.done;
+  saveState();
+  renderTasks();
+}
+
+function deleteTask(areaId, taskId) {
+  if (!confirm('Törlöd ezt a feladatot?')) return;
+  if (state.running && state.running.taskId === taskId) { state.running = null; state.runningStart = null; }
+  state.tasks[areaId] = (state.tasks[areaId] || []).filter(x => x.id !== taskId);
+  saveState();
+  renderTasks();
+}
+
+function toggleManual(taskId) {
+  manualOpen[taskId] = !manualOpen[taskId];
+  renderTasks();
+}
+
+function addManual(areaId, taskId) {
+  const h = parseInt(document.getElementById('man-h-' + taskId).value) || 0;
+  const m = parseInt(document.getElementById('man-m-' + taskId).value) || 0;
+  const dur = (h * 3600 + m * 60) * 1000;
+  if (dur <= 0) { manualOpen[taskId] = false; renderTasks(); return; }
+  const t = (state.tasks[areaId] || []).find(x => x.id === taskId);
+  if (t) {
+    if (!t.sessions) t.sessions = [];
+    t.sessions.push({ start: now() - dur, dur, manual: true });
+  }
+  manualOpen[taskId] = false;
+  saveState();
+  renderTasks();
+}
+
+function toggleArchive(areaId) {
+  archiveOpen[areaId] = !archiveOpen[areaId];
+  renderTasks();
+}
+
+function switchTab(tab) {
+  document.getElementById('view-tasks').classList.toggle('active', tab === 'tasks');
+  document.getElementById('view-stats').classList.toggle('active', tab === 'stats');
+  document.getElementById('tab-tasks').classList.toggle('active', tab === 'tasks');
+  document.getElementById('tab-stats').classList.toggle('active', tab === 'stats');
+  if (tab === 'stats') renderStats();
+}
+
+function renderTasks() {
+  const c = document.getElementById('view-tasks');
+  if (!c) return;
+
+  let runnerHtml = '';
+  if (state.running) {
+    const extra = getRunningExtra();
+    const t = (state.tasks[state.running.areaId] || []).find(x => x.id === state.running.taskId);
+    const elapsed = t ? taskTotal(t) + extra : extra;
+    const area = AREAS.find(a => a.id === state.running.areaId);
+    runnerHtml = `<div class="running-indicator">
+      <div class="pulse"></div>
+      <span>${area ? area.name : ''} → <strong>${getRunningTaskName()}</strong> — ${fmtMs(elapsed)}</span>
+      <button class="btn-stop" style="margin-left:auto" onclick="stopTimer('${state.running.areaId}','${state.running.taskId}')">■ Stop</button>
+    </div>`;
+  }
+
+  let html = runnerHtml + '<div class="areas">';
+
+  AREAS.forEach(a => {
+    const runningExtra = (state.running && state.running.areaId === a.id) ? getRunningExtra() : 0;
+    const total = totalForArea(a.id) + runningExtra;
+    const tasks = state.tasks[a.id] || [];
+    const active = tasks.filter(t => !t.done);
+    const done = tasks.filter(t => t.done);
+
+    html += `<div class="area-card">
+      <div class="area-header">
+        <span class="area-title c${a.color}">${a.name}</span>
+      </div>
+      <div class="area-time c${a.color}">${fmtHM(total)}</div>
+      <div class="area-sub">összes rögzített idő</div>
+      <div class="add-task-row">
+        <input id="inp-${a.id}" type="text" placeholder="Új feladat..."
+          onkeydown="if(event.key==='Enter')addTask('${a.id}')">
+        <button class="btn-add" onclick="addTask('${a.id}')">+</button>
+      </div>
+      <div class="tasks">`;
+
+    if (active.length === 0) {
+      html += `<div class="empty">Nincs aktív feladat</div>`;
+    }
+
+    active.forEach(t => {
+      const isRunning = state.running && state.running.taskId === t.id;
+      const elapsed = taskTotal(t) + (isRunning ? getRunningExtra() : 0);
+      const mo = manualOpen[t.id];
+
+      html += `<div class="task">
+        <div class="task-top">
+          <span class="task-name" title="${t.name}">${t.name}</span>
+          <span class="task-timer${isRunning ? ' running' : ''}">${fmtMs(elapsed)}</span>
+          ${isRunning
+            ? `<button class="btn-stop" onclick="stopTimer('${a.id}','${t.id}')">■ Stop</button>`
+            : `<button class="btn-start" onclick="startTimer('${a.id}','${t.id}')">▶ Start</button>`
+          }
+          <button class="btn-manual" onclick="toggleManual('${t.id}')" title="Manuális idő rögzítése">+t</button>
+          <button class="btn-done" onclick="markDone('${a.id}','${t.id}')" title="Megjelölés készként">✓</button>
+          <button class="btn-delete" onclick="deleteTask('${a.id}','${t.id}')" title="Törlés">✕</button>
+        </div>
+        ${mo ? `<div class="manual-row">
+          <input id="man-h-${t.id}" type="number" min="0" placeholder="0" title="óra">
+          <span>ó</span>
+          <input id="man-m-${t.id}" type="number" min="0" max="59" placeholder="0" title="perc">
+          <span>p</span>
+          <button class="btn-save-manual" onclick="addManual('${a.id}','${t.id}')">Mentés</button>
+          <button class="btn-cancel-manual" onclick="toggleManual('${t.id}')">Mégse</button>
+        </div>` : ''}
+      </div>`;
+    });
+
+    if (done.length > 0) {
+      const open = archiveOpen[a.id];
+      html += `<div class="archive-toggle" onclick="toggleArchive('${a.id}')">
+        <i class="ti ti-${open ? 'chevron-down' : 'chevron-right'}" aria-hidden="true"></i>
+        Archív (${done.length} feladat)
+      </div>`;
+      if (open) {
+        done.forEach(t => {
+          const elapsed = taskTotal(t);
+          html += `<div class="task done">
+            <div class="task-top">
+              <span class="task-name done-text" title="${t.name}">${t.name}</span>
+              <span class="task-timer">${fmtMs(elapsed)}</span>
+              <button class="btn-done" onclick="markDone('${a.id}','${t.id}')" title="Visszaállítás aktívba">↩</button>
+              <button class="btn-delete" onclick="deleteTask('${a.id}','${t.id}')" title="Törlés">✕</button>
+            </div>
+          </div>`;
+        });
+      }
+    }
+
+    html += `</div></div>`;
+  });
+
+  html += '</div>';
+  c.innerHTML = html;
+}
+
+function getWeekStart() {
+  const d = new Date();
+  const day = d.getDay() || 7;
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - (day - 1));
+  return d.getTime();
+}
+
+function getMonthStart() {
+  const d = new Date();
+  d.setDate(1);
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
+}
+
+function setPeriod(p) {
+  statPeriod = p;
+  renderStats();
+}
+
+function renderStats() {
+  const c = document.getElementById('view-stats');
+  if (!c) return;
+  const since = statPeriod === 'week' ? getWeekStart() : getMonthStart();
+  const totals = AREAS.map(a => totalForArea(a.id, since));
+  const max = Math.max(...totals, 1);
+
+  let html = `<div class="stats-view">
+    <div class="period-tabs">
+      <button class="period-tab${statPeriod === 'week' ? ' active' : ''}" onclick="setPeriod('week')">Ezen a héten</button>
+      <button class="period-tab${statPeriod === 'month' ? ' active' : ''}" onclick="setPeriod('month')">Ebben a hónapban</button>
+    </div>
+    <div class="stat-bars">`;
+
+  AREAS.forEach((a, i) => {
+    const pct = Math.round(totals[i] / max * 100);
+    html += `<div class="stat-row">
+      <span class="stat-label c${a.color}">${a.name}</span>
+      <div class="stat-bar-wrap">
+        <div class="stat-bar bar-bg-${i}" style="width:${pct}%"></div>
+      </div>
+      <span class="stat-val">${fmtHM(totals[i])}</span>
+    </div>`;
+  });
+
+  const grandTotal = totals.reduce((a, b) => a + b, 0);
+  html += `</div>
+    <div class="stat-total">
+      <span>${statPeriod === 'week' ? 'Heti' : 'Havi'} összes</span>
+      <span>${fmtHM(grandTotal)}</span>
+    </div>
+  </div>`;
+
+  c.innerHTML = html;
+}
+
+loadState();
+renderTasks();
+tickInterval = setInterval(() => {
+  if (state.running) renderTasks();
+}, 1000);
+</script>
+</body>
+</html>
